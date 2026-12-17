@@ -163,9 +163,9 @@ const HAR=/[ً-ْٰـ]/g;
 const strip=w=>w.replace(HAR,'');
 const norm=w=>strip(w).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
 const LEX={};BOOKS.forEach(b=>b.chapters.forEach(c=>c.words.forEach(x=>{if(!LEX[x[4].id])LEX[x[4].id]=x;})));
-/* a lemma is listed only in the first book it came in (book.ord); a later book shows it as "Also in" under the first one */
+/* user rule 2026-12-17: Arabic books are not compared with each other; a word is listed once per book (first chapter it appears in) */
 (function(){const first={};[...BOOKS].filter(b=>b.kind!=='dict'&&(b.kind!=='poem'||b.dedup)).sort((a,b)=>(a.ord||0)-(b.ord||0)).forEach(b=>b.chapters.forEach(c=>{const keep=[];let n=0;
-  c.words.forEach(x=>{const k=x[4].id,f=first[k];
+  c.words.forEach(x=>{const k=b.id+'#'+x[4].id,f=first[k];
     if(f&&f.bid!==b.id){(f.x.also=f.x.also||[]).push({bid:b.id,ch:c.title,ctx:x[3]||'',bn:x[2],fm:x[4].fm});n++;}
     else{if(!f)first[k]={bid:b.id,x};keep.push(x);}});
   c.words=keep;c.nDup=n;}));})();
@@ -247,7 +247,6 @@ function viewBook(){
    b.chapters.map(c=>{const st=S.stats[statKey(b.id,c.n)];
     return `<div class="card"><div class="row between"><h3>${esc(c.title)}</h3><span class="tag">${c.words.length} words${b.wordsOnly?'':' · '+(c.sentences||[]).length+' sentences'}</span></div>
      ${c.summary?`<div class="muted" style="margin:4px 0">${esc(c.summary)}</div>`:''}
-     ${b.wordsOnly&&c.nDup?`<div class="muted" style="margin:4px 0">আগের বইগুলোতে আসা আরও ${c.nDup}টা শব্দ এখানে আবার রাখা হয়নি, সেগুলো আগের বইয়ে «Also in» হয়ে দেখায়।</div>`:''}
      <div class="muted">${st&&st.best!=null?`Best score: ${st.best}% (${grade(st.best)}) · Tests taken: ${st.tries}`:'No test taken yet'}</div>
      <div class="row" style="margin-top:10px">
       <button class="primary" data-act="mode" data-v="list" data-n="${c.n}">Word List</button>
@@ -275,7 +274,7 @@ function viewPoemBook(b){
 }
 function viewDiwan(b,ps,sc){const nw=ps.reduce((s,c)=>s+c.words.length,0),np=ps.reduce((s,c)=>s+(c.npoems||0),0);
   return crumb()+`<h2 class="ar" style="font-size:34px">${esc(b.title)}</h2><div class="muted" style="margin-bottom:12px"><span class="ar">${esc(b.author||'')}</span> · ${ps.length} অধ্যায় · ${np} কবিতা · ${nw} নতুন শব্দ</div>
-   <div class="muted" style="margin-bottom:8px">প্রতিটি অধ্যায় এক হরফের অন্ত্যমিল (قَافِيَة)। লাইনের নিচে শাব্দিক নয়, কাব্যিক অর্থ। আগের বইয়ে পাওয়া শব্দ এখানে আবার আসেনি; সেগুলো আগের বইয়ে «Also in» হয়ে দেখায়, তবে কবিতায় ট্যাপ করলে অর্থ পাবে।</div>`+
+   <div class="muted" style="margin-bottom:8px">প্রতিটি অধ্যায় এক হরফের অন্ত্যমিল (قَافِيَة)। লাইনের নিচে শাব্দিক নয়, কাব্যিক অর্থ। একই বইয়ের আগের অধ্যায়ে আসা শব্দ আবার আসেনি, তবে কবিতায় ট্যাপ করলে অর্থ পাবে।</div>`+
    ps.map(c=>`<div class="card"><div class="row between"><h3><span class="ar" style="font-size:24px">${esc(c.ptitle)}</span> <span class="muted" style="font-weight:400">· অধ্যায় ${c.n}</span></h3><span class="tag">${c.npoems} poems · ${c.lines.filter(x=>x.a).length} bayts · ${c.words.length} words${c.nDup?' · '+c.nDup+' seen before':''}</span></div>
      <div class="muted" style="margin:4px 0">${esc(c.summary)}</div><div class="muted">${sc(c.n)}</div>
      <div class="row" style="margin-top:10px"><button class="primary" data-act="mode" data-v="poem" data-n="${c.n}">Read</button><button data-act="mode" data-v="list" data-n="${c.n}">Word List</button><button data-act="mode" data-v="setup" data-n="${c.n}">Flashcard Test</button></div></div>`).join('');}
@@ -322,7 +321,7 @@ function viewList(){
   }
   const nextSet=sets.length>1&&V.set>=0&&V.set<sets.length-1?`<button data-act="set" data-v="${V.set+1}" data-top="1">Next Set (${V.set+2}) →</button>`:'';
   const setT=sets.length>1&&V.set>=0?`<button class="primary" data-act="settest">Test This Set →</button>`:'';
-  return crumb()+`<h2>Word List</h2><div class="muted">${c.words.length} words${c.nDup?` · আগের বইয়ে আসা ${c.nDup}টা শব্দ এখানে আর রাখা হয়নি`:''} · শব্দগুলো মূল রূপে (অভিধানের রূপে) দেওয়া, নিচে বইয়ের বাক্যে যে রূপে এসেছে তা মোটা অক্ষরে</div>
+  return crumb()+`<h2>Word List</h2><div class="muted">${c.words.length} words${c.nDup?` · এই বইয়ের আগের পাঠে আসা ${c.nDup}টা শব্দ এখানে আর রাখা হয়নি`:''} · শব্দগুলো মূল রূপে (অভিধানের রূপে) দেওয়া, নিচে বইয়ের বাক্যে যে রূপে এসেছে তা মোটা অক্ষরে</div>
    <div class="row" style="margin:10px 0">
     <button class="small ${V.hide?'on':''}" data-act="hide">${V.hide?'Show Meanings':'Hide Meanings'}</button>
     <button class="small" data-act="rate">Speed: ${(+(S.rate||.8))<.75?'Slow':'Normal'}</button>
