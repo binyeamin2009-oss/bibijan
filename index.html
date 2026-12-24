@@ -47,7 +47,7 @@ button:disabled{opacity:.5}
 .passage{font-family:'Amiri',serif;font-size:var(--fs,25px);line-height:2.1;direction:rtl;text-align:justify}
 .passage p{margin:0 0 .9em}
 .w{cursor:pointer;border-radius:4px;padding:0 1px}
-.w.g{border-bottom:1px dotted var(--mute)}
+.w.x{cursor:auto}
 .w.s{background:var(--hl)}
 .w.now{background:var(--brand);color:var(--brand-ink)}
 .nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:6}
@@ -535,8 +535,10 @@ function viewPList(){
 }
 const WRE=/[ء-ْٰـ]+/g;
 function passageHTML(p){
-  let out='',last=0,m;const t=p.text;WRE.lastIndex=0;
-  while((m=WRE.exec(t))){out+=esc(t.slice(last,m.index));const r=lookupForm(m[0],p.id.split('|')[0]);const id=r&&r.lem?r.lem[4].id:null;
+  let out='',last=0,m;const t=p.text;WRE.lastIndex=0;const seen=new Set();
+  while((m=WRE.exec(t))){out+=esc(t.slice(last,m.index));
+    if(seen.has(m[0])){out+=`<span class="w x g" data-s="${m.index}">${esc(m[0])}</span>`;last=m.index+m[0].length;continue;}
+    seen.add(m[0]);const r=lookupForm(m[0],p.id.split('|')[0]);const id=r&&r.lem?r.lem[4].id:null;
     const cls='w'+(id&&S.words[id]?' s':'')+(r?' g':'');
     out+=`<span class="${cls}" data-act="word" data-pos="${m.index}" data-s="${m.index}">${esc(m[0])}</span>`;last=m.index+m[0].length;}
   out+=esc(t.slice(last));
@@ -546,7 +548,7 @@ function viewPassage(){const p=getP(V.pid);
   return `<div class="row between" style="margin-bottom:10px"><button class="small" data-act="back">← Back</button>
    <div class="row"><button class="small" data-act="fs" data-v="-2" aria-label="Smaller text">অ−</button><button class="small" data-act="fs" data-v="2" aria-label="Bigger text">অ+</button><button class="small" data-act="speak">${V.speaking?'Stop':'🔊 Listen'}</button><button class="small primary" data-act="quiz" data-id="${esc(p.id)}">Practice</button></div></div>
    <div class="card"><h3 class="ar" style="font-size:22px">${esc(p.title)}</h3><div class="passage" id="ptext" style="--fs:${S.fs}px">${passageHTML(p)}</div></div>
-   <p class="muted">Yellow = saved word · Dotted line = meaning stored in the app</p>`;}
+   <p class="muted">Yellow = saved word · একই শব্দ আবার এলে অর্থ শুধু প্রথমবারেই দেখাবে</p>`;}
 function viewAdd(){
   return `<div class="row" style="margin-bottom:10px"><button class="small" data-act="back">← Back</button></div>
    <div class="card"><h3>Add your own text</h3><p class="muted">যেকোনো আরবি লেখা পেস্ট করো। এটা শুধু এই ব্রাউজারে থাকবে। অ্যাপে যে শব্দের অর্থ রাখা আছে সেগুলো ট্যাপ করলে দেখাবে; বাকিগুলোর অর্থ নিজে লিখে রাখা যাবে।</p>
