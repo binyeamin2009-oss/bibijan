@@ -24,6 +24,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans 
 body{padding-bottom:84px}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 header h1{font-size:18px;margin:0;font-weight:700}
+#irbar{gap:6px;flex-wrap:nowrap}#irbar:empty{display:none}#irbar button{white-space:nowrap;padding:5px 9px}#irbar:not(:empty)+.streak,header:has(#irbar button) h1{display:none}#irbar:not(:empty){margin-left:auto}
 .streak{font-size:13px;color:var(--mute);background:var(--card);border:1px solid var(--line);padding:2px 10px;border-radius:99px;white-space:nowrap}
 main{max-width:760px;margin:0 auto;padding:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);margin-bottom:12px}
@@ -141,7 +142,7 @@ ul.notes{margin:6px 0 0;padding-left:20px;font-size:15px}
 </style>
 </head>
 <body>
-<header><h1>আরবি রিডিং</h1><span class="streak" id="streak"></span></header>
+<header><h1>আরবি রিডিং</h1><span class="row" id="irbar"></span><span class="streak" id="streak"></span></header>
 <main id="app"></main>
 <nav class="nav" id="nav"></nav>
 <div id="layer"></div>
@@ -228,7 +229,7 @@ function render(){
     else if(V.view==='add')a.innerHTML=viewAdd();
     else a.innerHTML=viewPList();
   }
-  renderSheet();
+  irBar();renderSheet();
   if(V.mode==='exam'&&V.exam&&!V.exam.done){const i=$('#spell');if(i)i.focus();}
 }
 
@@ -294,9 +295,9 @@ function viewNazm(b,ps,sc){const best=(c,k,t)=>{const s=S.stats[statKey(b.id,c.n
       ${(c.exprs||[]).length?`<button data-act="mode" data-v="list" data-n="${c.n}" data-x="1">তাবির (${c.exprs.length})</button>`:''}
       ${(c.silat||[]).length?`<button data-act="mode" data-v="list" data-n="${c.n}" data-x="2">সিলাতুল আফআল (${c.silat.length})</button>`:''}</div></div>`).join('');}
 const poemGloss=(c,ln,k,t)=>ln.k?c.tt[ln.k[k]]:c.toks[t];
-function poemTok(t,i){let out='',last=0,m,k=0;WRE.lastIndex=0;
+function poemTok(t,i){let out='',last=0,m,k=0;const ws=t.match(WRE)||[];WRE.lastIndex=0;
   while((m=WRE.exec(t))){out+=esc(t.slice(last,m.index));const c=getC(getB(V.book),V.ch),g=poemGloss(c,poemLines(c)[i],k,m[0]),id=g?g[3]:null;
-    out+=`<span class="w${g?' g':''}${id&&S.words[id]?' s':''}" data-act="pw" data-i="${i}" data-k="${k++}">${esc(m[0])}</span>`;last=m.index+m[0].length;}
+    out+=`<span class="w${g?' g':''}${id&&S.words[id]?' s':''}" data-act="pw" data-i="${i}" data-k="${k++}">${esc(showW(m[0],id?bookLem(V.book,id):null,g,ws[k]))}</span>`;last=m.index+m[0].length;}
   return out+esc(t.slice(last));}
 function viewPoem(){const b=getB(V.book),c=getC(b,V.ch);let li=0;
   return crumb()+`<h2 class="ar" style="font-size:34px;text-align:center">${esc(c.ptitle)}</h2>
@@ -308,7 +309,7 @@ function viewPoem(){const b=getB(V.book),c=getC(b,V.ch);let li=0;
     <button class="small" data-act="fs" data-v="-2" aria-label="Smaller text">অ−</button><button class="small" data-act="fs" data-v="2" aria-label="Bigger text">অ+</button>
     <button class="small" data-act="spoem">${V.speaking?'Stop':'🔊 Listen'}</button>
     <button class="small primary" data-act="mode" data-v="list" data-n="${c.n}">Word List →</button></div>
-   <div class="card poem" id="ptext" style="--fs:${S.fs}px">${c.lines.map(x=>{if(x.h)return `<div class="ph${b.diwan?' ar':''}"${b.diwan?' style="font-size:26px"':''}>${esc(x.h)}</div>`;if(x.br)return '<div class="pbr"></div>';if(x.i)return `<div class="pi">${esc(x.i)}</div>`;if(x.s)return `<div class="ps">${esc(x.s)}</div>`;if(x.st)return '<div class="pst">* * *</div>';
+   ${irNote()}<div class="card poem" id="ptext" style="--fs:${S.fs}px">${c.lines.map(x=>{if(x.h)return `<div class="ph${b.diwan?' ar':''}"${b.diwan?' style="font-size:26px"':''}>${esc(x.h)}</div>`;if(x.br)return '<div class="pbr"></div>';if(x.i)return `<div class="pi">${esc(x.i)}</div>`;if(x.s)return `<div class="ps">${esc(x.s)}</div>`;if(x.st)return '<div class="pst">* * *</div>';
      const i=li++,shown=!V.hide||V.showBn['l'+i];
      return `<div class="pl"><div class="pa">${poemTok(x.a,i)}</div><div class="pb ${shown?'':'hid'}" ${shown?'':`data-act="reveal-l" data-i="${i}"`}>${shown?esc(x.b):'অর্থ'}</div></div>`;}).join('')}</div>
    <p class="muted">যেকোনো শব্দে ট্যাপ করলে এই লাইনে তার অর্থ দেখাবে, ★ দিয়ে My Words-এ রাখা যায়। «অর্থ লুকাও» চাপলে আগে নিজে বোঝার চেষ্টা করো, তারপর লাইনের নিচে «অর্থ» চাপো।</p>
@@ -551,23 +552,117 @@ function viewPList(){
     <div class="row" style="margin-top:10px"><button class="primary" data-act="open" data-id="${esc(p.id)}">Read</button><button data-act="quiz" data-id="${esc(p.id)}">Practice</button></div></div>`).join('');
 }
 const WRE=/[ء-ْٰـ]+/g;
+/* ---------- i'rab on/off: the vowel sign of case or mood is taken off, every other haraka stays.
+   Words with a fixed ending (past and command verbs, particles, pronouns ...) and endings that are letters (ـُونَ، ـِينَ، ـَانِ) are left whole.
+   irab(word, pos, lemma, struct, vf, nextWord) -> the word as shown. Uses the word class and forms already stored with each word, so new lessons need nothing extra. ---------- */
+const IR=(()=>{
+  const HK=/[ً-ْٰـ]/,SH=/[ً-ْ]/g,TAN=/[ًٌٍ]/;
+  const parse=w=>{const o=[];for(const c of w)if(HK.test(c)){if(o.length)o[o.length-1].h+=c;}else o.push({c,h:''});return o;};
+  const nz=s=>s.replace(new RegExp(HK.source,'g'),'').replace(/آ/g,'ءا').replace(/[أإؤئٱ]/g,c=>c==='ٱ'?'ا':'ء').replace(/ة/g,'ت').replace(/ى/g,'ا');
+  const vz=s=>nz(s.replace(/آ/g,'ءء'));
+  const SUF=['هما','كما','هم','هن','كم','كن','نا','ها','ه','ك','ي'],OBJ=['ني',...SUF.slice(0,-1)];
+  const PRE=/^ء?[وف]?[بكل]?(ال|ل)?$/,VPRE=/^ء?[وف]?[سل]?$/;
+  const join=l=>l.map(x=>x.c+x.h).join('');
+  const off=(l,i)=>{const x=l[i];if(!x)return;const h=x.h.replace(/[ً-ِْ]/g,'');x.h=h;};
+  const set=s=>new Set(s.split(' ').map(nz));
+  const ZARF=set('قبل بعد أمام عند مع بين خلف فوق تحت دون حول وراء خلال نحو إثر خارج داخل قبيل بعيد أثناء ضد مثل حين تلو إزاء تجاه ويح ويل سوى غير كل بعض طوال طول وسط قرب حوالي عقب عقيب شبه ريث جراء');
+  const FIX=set('أمس الآن آن هنا هناك هنالك ثم هكذا كذلك لذلك قط فقط لذا سرعان آنذاك يومئذ حينئذ عندئذ ساعتئذ وقتئذ بعدئذ حيث كيف أين متى أيان إذ إذا منذ مذ لدن من ما هو هي هم هن هما أنت أنتم أنتما نحن أنا هذا هذه ذلك تلك ذاك هؤلاء أولئك الذي التي الذين اللاتي اللواتي اللائي كذا كم سيبويه هيهات آمين لبيك سعديك اللهم شتان بينما حينما عندما كلما لعمري نفطويه راهويه');
+  const NF=set('حيث الآن الآن سيبويه نفطويه راهويه هيهات لبيك'),PP=/^ء?[وف]?(ل|ب|في|ءلي|علي|من|عن|م|ع|ءن|لكن|كءن|لعل|لدي)(ني|ه|ها|هما|هم|هن|ك|كم|كما|كن|نا|ي)$/;
+  const arw=s=>(String(s||'').match(/[ء-ْٰـ]+/g)||[]);
+  function verb(w,vf){ /* index of the letter carrying the mood sign; -1 = fixed ending; null = not a form of this verb */
+    const l=parse(w),k=vz(w),pr=vf[1]?vz(vf[1]):'',p=vf[0]?vz(vf[0]):'';if(pr.length<3&&!/^ي.{1,}/.test(pr))return -1;
+    const W=s=>s.replace(/[وايى]/g,'W'),r=pr.slice(1),rl=parse(vf[1]),rend=rl[rl.length-1];
+    const weakEnd=/[وايى]$/.test(r),K=W(k);
+    const alts=[[r,1],['و'+r,1]];
+    if(/^و/.test(r))alts.push([r.slice(1),1]);
+    const hol=r.length>2?r.slice(0,-1).replace(/[وايى](?=.?$)/,'')+r.slice(-1):r.replace(/^[وايى](?=.)/,'');
+    const hol2=r.length>=2?r.slice(0,-2)+r.slice(-2).replace(/^[وايى]/,''):r;
+    if(/\u0651/.test(rend.h))alts.push([r+r.slice(-1),1]);
+    if(hol2!==r)alts.push([hol2,2]);if(weakEnd)alts.push([r.slice(0,-1),0]);
+    if(/^ت/.test(r))alts.push([r.slice(1),3]);
+    for(const [a,kind] of alts)for(let s=0;s<=3&&s<k.length-1;s++){
+      if(!VPRE.test(k.slice(0,s))||!/[ءينت]/.test(k[s]))continue;
+      if(!K.startsWith(W(a),s+1))continue;
+      const rem=k.slice(s+1+a.length);if(rem&&!OBJ.includes(rem)){if(/^(ون|ان|ين|وا|و|ا|ي|ن)/.test(rem)&&!(k[s]===p[0]&&W(k.slice(s)).startsWith(W(p))))return -1;continue;}
+      const i=l.length-rem.length-1,x=l[i];
+      if(kind===3){if(k[s]==='ت'&&/\u064f/.test(x.h))return i;continue;}
+      if(k[s]===p[0]&&W(k.slice(s)).startsWith(W(p))&&!/\u064f/.test(x.h))return -1;
+      const ls=l[l.length-k.length+s]||l[s]; /* another verb form than the stored present: أَرَادَ، تَكَلَّمْ، أَمَاتَ، تَقَبَّلْ */
+      const np=k[s]!=='ي'&&!/\u064f/.test(x.h);if(np&&/\u064f/.test(rl[0].h)&&/\u064e/.test(ls.h))return -1;
+      if(k[s]==='ء'&&/\u064e/.test(x.h)&&/ا/.test(k.slice(s+1,-1))&&/^[^ا]*[وي][^ا]*$/.test(r))return -1;
+      if(np&&a===r&&rl.length===i-l.indexOf(ls)+1&&rl.some((q,j)=>j>1&&j<rl.length-1&&/\u0651/.test(l[l.indexOf(ls)+j].h)&&!/\u0651/.test(q.h)))return -1;
+      if(/[وي]/.test(x.c)&&/\u0652/.test(x.h))return -1;
+      if(kind===0)return -1;
+      if(/\u0651/.test(x.h)&&!/\u0651/.test(rend.h))return -1;
+      return i;
+    }
+    return null;}
+  function noun(w,pos,lem,stems){
+    const l=parse(w),n=l.length,last=l[n-1],lk=nz(lem||'');
+    if(/ٍّ?$|ٍّ$/.test(lem||'')&&!/[ةت]/.test(last.c)&&/[ٌٍ]/.test(last.h))return w;
+    if(last.c==='ى')return w;
+    if(/عمرو$/.test(nz(w))&&lk==='عمرو'){off(l,n-1);off(l,n-2);return join(l);}
+    for(let i=n-1;i>=n-2&&i>=0;i--)if(TAN.test(l[i].h)){off(l,i);return join(l);}
+    const k=nz(w),B=[],MQ=[],fit=(x,b)=>x.endsWith(b)&&PRE.test(x.slice(0,x.length-b.length));
+    (lem?[lem]:[]).concat(stems).forEach(s=>{const z=nz(s).replace(/^ال(?=..)/,'');if(z.length<2||SUF.includes(z)&&s!==lem)return;if(/(\u0651?\u064f\u0651?ونَ?|\u0651?\u0650\u0651?ينَ|\u0651?\u064e\u0651?انِ?)$/.test(s)&&!/ن$/.test(lk.replace(/(ون|ين|ان)$/,'')) &&(s!==lem?!/ن$/.test(lk):pos==='সংখ্যা'))return;B.push(z);if(/ٍّ?$|ٍّ$/.test(s)||/ِي$/.test(s))MQ.push(z.replace(/ي$/,''));});
+    if(last.c==='ي'&&/َ/.test(last.h)&&!/ْ/.test(l[n-2].h)&&MQ.some(b=>fit(k,b+'ي'))){off(l,n-1);return join(l);}
+    const sf=['',...SUF].filter(s=>k.endsWith(s)&&k.length-s.length>=2);
+    const dual=()=>{const q=parse(lem||''),m=q.length,v=x=>x.h.replace(/[^ً-ِْ]/g,''),d=n-2-m;if(d<0||!/ِ|ْ/.test(last.h))return false;for(let i=0;i<m-1;i++)if(q[i].c!=='ا'&&v(q[i])!==v(l[d+i]))return false;return true;};
+    const strip1=s=>{if(s==='ي')return w;const i=n-s.length-1,x=l[i];if(!x)return w;if(/[وي]/.test(x.c)&&/ْ/.test(x.h))return w;if(/[اى]/.test(x.c))return w;off(l,i);return join(l);};
+    if(lk==='ءب'||lk==='ءخ'||lk==='حم'||lk==='ذو'){for(const s of sf)if(fit(k.slice(0,k.length-s.length),lk+'و')||fit(k.slice(0,k.length-s.length),lk+'ا')||fit(k.slice(0,k.length-s.length),lk+'ي'))return w;}
+    for(const s of sf)for(const b of B)if(fit(k.slice(0,k.length-s.length),b))return strip1(s);
+    for(const s of sf)for(const b of B){const x=k.slice(0,k.length-s.length);if(fit(x,b+'ات')||b.endsWith('ت')&&fit(x,b.slice(0,-1)+'ات'))return strip1(s);}
+    for(const s of sf)for(const b of B){const x=k.slice(0,k.length-s.length);
+      if(/ٍّ?$|ٍّ$/.test(lem||'')&&fit(x,b+'ي'))return strip1(s);
+      for(const e of ['ون','ين','ان','و','ي','ا'])if((e!=='ان'||s||dual())&&(fit(x,b+e)||b.endsWith('ا')&&fit(x,b.slice(0,-1)+e)))return w;}
+    /* a plural that is not listed */
+    if((lem?/(\u0651?\u064f\u0651?ون|\u0651?\u0650\u0651?ين|\u0651?\u064e\u0651?يْن)[َِْ]$/:/(\u0651?\u064f\u0651?ون|\u0651?\u0650\u0651?ين|\u0651?\u064e\u0651?يْن|\u0651?\u064e\u0651?ان)[َِْ]$/).test(w)&&!/ن$/.test(lk))return w;
+    if(last.c==='ي'&&/َ/.test(last.h)&&!/ْ/.test(l[n-2].h)){off(l,n-1);return join(l);}
+    for(const s of SUF)if(k.endsWith(s)&&k.length-s.length>=3&&!lk.endsWith(s.slice(-1)))return strip1(s);
+    return strip1('');}
+  return (w,pos,lem,struct,vf,next)=>{
+    if(!/[ً-ْ]/.test(w))return w;
+    const lk=nz(lem||''),k=nz(w);let st=arw(struct);
+    if(/ئِذٍ$/.test(w)||(/^বিশে/.test(pos)?NF.has(lk):FIX.has(lk))||!pos&&(FIX.has(k)||PP.test(k)||/[ًَْ].?ت[ُِ]$/.test(w)&&!/^[وف]?[بكل]?(ال|لل)|ات$/.test(k)))return w;
+    if(pos==='ক্রিয়া'){
+      const v=vf&&vf[1]?vf.map(f=>String(f||'').split('/')[0].trim()):(st.length>1&&/^ي[َُ]/.test(st[st.length-1])?st.slice(-2):null);
+      if(TAN.test(w)||/^(و|ف)?(ب|ك)?ال/.test(k)&&!(v&&v.slice(0,3).some((f,i)=>i!==1&&f&&f!=='—'&&k.replace(/^[وف]/,'').replace(/^ا?/,'ا').startsWith(nz(f).replace(/^ا?/,'ا').replace(/[اي]$/,'')))))return noun(w,'',(v&&v[3])||'',[]);
+      let i=v?verb(w,v):null;
+      if(i==null&&!/^ليس/.test(lk)){const g=parse(w),n=g.length,sx=OBJ.find(s=>k.endsWith(s)&&k.length-s.length>=3&&/\u064f/.test(g[n-s.length-1].h)&&/^[وف]?[سل]?[ءينت]/.test(k)&&g[n-s.length-1].c!=='ت'),L=g[n-1];
+        if(sx)i=n-sx.length-1;else if(/\u064f/.test(L.h)&&!/[تهمك]/.test(L.c)&&!/^[وف]?ا|و.?$/.test(k)&&!/[ىوي]$/.test(nz(v?v[1]:'')))i=n-1;
+        else if(/^[وف]?ي/.test(k)&&/[\u064e\u0652]/.test(L.h)&&!/[نيوا]/.test(L.c)&&!/^ي/.test(nz(lem||''))&&!SUF.some(s=>k.endsWith(s))&&!/[ىايو]$/.test(nz(lem||'')))i=n-1;}
+      if(i==null||i<0)return w;const l=parse(w);off(l,i);return join(l);}
+    if(pos==='অব্যয়'||pos==='ক্রিয়াবিশেষণ'){if(!ZARF.has(lk)&&!TAN.test(w))return w;if(pos==='অব্যয়'&&/^إِ?ذ/.test(lem||''))return w;return noun(w,pos,lem,[]);}
+    if(pos==='সর্বনাম'&&lk!=='ءي'&&!/^[وفبكل]?ذات$/.test(k)&&!TAN.test(w))return w;
+    if(pos==='সংখ্যা'){if(/عَشَرَ$|عَشْرَةَ$/.test(w)&&!/ال/.test(k))return w;if(next&&/^عشر[ةه]?$/.test(next.replace(/[ً-ْٰـ]/g,''))&&/َ$/.test(w))return w;if(/(ُونَ|ِ\u0651?ينَ|\u0651ِينَ|َانِ|َيْنِ)$/.test(w))return w;}
+    if(pos)return noun(w,pos,lem,st);
+    /* a word the app does not know: only what its shape makes sure */
+    if(TAN.test(w)||/^[وف]?[بكل]?(ال|لل)/.test(k)||/[ُِ]$/.test(w)||/ة.$/.test(w))return noun(w,'','',[]);
+    return w;};
+})();
+/* how a word of the text is shown: whole, without the i'rab sign (S.noIr) or without any haraka (S.noHr). Tapping a word always shows it whole */
+function showW(w,lem,g,next){if(S.noHr)return strip(w);if(!S.noIr)return w;
+  return IR(w,lem?lem[1]:'',lem?lem[0]:'',g?g[2]:'',lem?lem[4].vf:null,next);}
+const inText=()=>V.tab==='books'?!!V.book&&V.ch!=null&&V.mode==='poem':V.tab==='read'&&V.view==='passage';
+function irBar(){$('#irbar').innerHTML=!inText()?'':`<button class="small ${S.noIr||S.noHr?'':'on'}" data-act="irab" aria-pressed="${!(S.noIr||S.noHr)}" ${S.noHr?'disabled':''}>ই'রাব ${S.noIr||S.noHr?'বন্ধ':'চালু'}</button><button class="small ${S.noHr?'':'on'}" data-act="harakat" aria-pressed="${!S.noHr}">হরকত ${S.noHr?'বন্ধ':'চালু'}</button>`;}
+const irNote=()=>S.noHr?'<p class="muted">সব হরকত বন্ধ আছে। যেকোনো শব্দে ট্যাপ করলে পুরো হরকতসহ দেখাবে।</p>':S.noIr?'<p class="muted">ই\'রাব (শব্দের শেষের হরকত) বন্ধ আছে। আগে নিজে ই\'রাব ঠিক করে পড়ো, তারপর শব্দে ট্যাপ করে মিলিয়ে নাও। যেসব শব্দের শেষ বদলায় না (মাবনি), সেগুলোর হরকত রাখা আছে।</p>':'';
 /* meaning of the i-th word of a text. Books with a token table (c.tok) keep a checked meaning for every word in its own place; other texts look the form up */
 function wordInfo(p,i,raw){if(!p.tok)return lookupForm(raw,p.id.split('|')[0]);
   const e=p.tok.t[p.tok.i[i]];return e?{g:[e[0],e[1],e[2]],lem:e[3]?bookLem(p.bid,e[3]):null}:null;}
 const BLEM={};
 function bookLem(bid,id){if(!BLEM[bid]){const m=BLEM[bid]={};getB(bid).chapters.forEach(c=>c.words.forEach(x=>{if(!m[x[4].id])m[x[4].id]=x;}));}return BLEM[bid][id]||LEX[id]||null;}
 function passageHTML(p){
-  let out='',last=0,m,n=0;const t=p.text;WRE.lastIndex=0;
+  let out='',last=0,m,n=0;const t=p.text,ws=t.match(WRE)||[];WRE.lastIndex=0;
   while((m=WRE.exec(t))){out+=esc(t.slice(last,m.index));const r=wordInfo(p,n++,m[0]);const id=r&&r.lem?r.lem[4].id:null;
     const cls='w'+(id&&S.words[id]?' s':'')+(r?' g':'');
-    out+=`<span class="${cls}" data-act="word" data-pos="${m.index}" data-s="${m.index}">${esc(m[0])}</span>`;last=m.index+m[0].length;}
+    out+=`<span class="${cls}" data-act="word" data-pos="${m.index}" data-s="${m.index}">${esc(showW(m[0],r&&r.lem,r&&r.g,ws[n]))}</span>`;last=m.index+m[0].length;}
   out+=esc(t.slice(last));
   return out.split(/\n\s*\n/).map(x=>'<p>'+x+'</p>').join('');
 }
 function viewPassage(){const p=getP(V.pid);
   return `<div class="row between" style="margin-bottom:10px"><button class="small" data-act="back">← Back</button>
    <div class="row"><button class="small" data-act="fs" data-v="-2" aria-label="Smaller text">অ−</button><button class="small" data-act="fs" data-v="2" aria-label="Bigger text">অ+</button><button class="small" data-act="speak">${V.speaking?'Stop':'🔊 Listen'}</button><button class="small primary" data-act="quiz" data-id="${esc(p.id)}">Practice</button></div></div>
-   <div class="card"><h3 class="ar" style="font-size:22px">${esc(p.title)}</h3><div class="passage" id="ptext" style="--fs:${S.fs}px">${passageHTML(p)}</div></div>
+   <div class="card"><h3 class="ar" style="font-size:22px">${esc(p.title)}</h3>${irNote()}<div class="passage" id="ptext" style="--fs:${S.fs}px">${passageHTML(p)}</div></div>
    <p class="muted">Yellow = saved word · যেকোনো শব্দে ট্যাপ করলে অর্থ দেখাবে</p>`;}
 function viewAdd(){
   return `<div class="row" style="margin-bottom:10px"><button class="small" data-act="back">← Back</button></div>
@@ -713,6 +808,8 @@ document.addEventListener('click',e=>{
     case 'open':V.tab='read';V.view='passage';V.pid=d.id;V.sheet=null;mark();render();window.scrollTo(0,0);break;
     case 'back':stopSpeak();V.view='list';render();break;
     case 'fs':S.fs=Math.max(18,Math.min(40,(S.fs||25)+(+d.v)));save();{const t=$('#ptext');if(t)t.style.setProperty('--fs',S.fs+'px');}break;
+    case 'irab':S.noIr=!S.noIr;save();render();break;
+    case 'harakat':S.noHr=!S.noHr;save();render();break;
     case 'word':openWord(+d.pos);break;
     case 'closesheet':V.sheet=null;render();break;
     case 'say':say(d.w);break;
